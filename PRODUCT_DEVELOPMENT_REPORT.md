@@ -233,6 +233,7 @@ The interface deliberately uses a confirmation-oriented design. The user is told
 - Document-specific question API using the document text and current explanation.
 - Browser speech playback for explanations and answers in Urdu-capable voice mode.
 - Selected-language enforcement for explanation text and question answers: Urdu, Roman Urdu, or English is shown as one language at a time.
+- Urdu-script localization for the main upload, result, voice, and question controls, with right-to-left layout.
 - Explicit voice controls for the explanation and document-question answer.
 - File-size and file-type validation.
 - Electricity-bill demo response.

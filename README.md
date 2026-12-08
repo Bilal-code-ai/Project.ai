@@ -17,7 +17,7 @@ Copy `.env.example` to `.env.local` when connecting live AI and database service
 
 ## Current MVP behavior
 
-The interface accepts an image or PDF, displays readable document text, explains the document in one selected language at a time—Urdu, Roman Urdu, or English—and provides extracted values and a checklist. After analysis, the user taps **Play voice explanation** to hear the same explanation aloud in the selected language. The user can type a specific question or record an Urdu/Roman Urdu voice note. The voice note is transcribed by `/api/transcribe`, then answered by `/api/question` in the selected language using the current document context.
+The interface accepts an image or PDF, displays readable document text, explains the document in one selected language at a time—Urdu, Roman Urdu, or English—and provides extracted values and a checklist. When Urdu is selected, the main upload, result, voice, and question controls use Urdu script and right-to-left layout. After analysis, the user taps **Play voice explanation** to hear the same explanation aloud in the selected language. The user can type a specific question or record an Urdu/Roman Urdu voice note. The voice note is transcribed by `/api/transcribe`, then answered by `/api/question` in the selected language using the current document context.
 
 The `/api/analyze` route uses the managed multimodal model when the platform runtime is available. It falls back to a clearly marked demo response when the runtime is unavailable. Image understanding and text-PDF parsing are implemented; scanned PDF OCR, permanent persistence, and WhatsApp delivery are future work.
 
