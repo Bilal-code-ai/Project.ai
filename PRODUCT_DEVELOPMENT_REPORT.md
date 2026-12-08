@@ -1,13 +1,13 @@
 # Samjho AI — Complete Product Development Report
 
-**Project name:** Samjho AI  
-**Tagline:** Bills aur forms, asaan zubaan mein.  
-**Product type:** Mobile-first AI document understanding assistant  
-**Market:** Pakistan  
-**Current version:** v0.2 live-flow MVP  
-**Report date:** 8 December 2026  
-**Primary stack:** Node.js, Next.js, React, TypeScript, CSS  
-**Planned services:** Gemini API, Neon PostgreSQL, Vercel, GitHub  
+**Project name:** Samjho AI
+**Tagline:** Bills aur forms, asaan zubaan mein.
+**Product type:** Mobile-first AI document understanding assistant
+**Market:** Pakistan
+**Current version:** v0.3 language-consistent voice-flow MVP
+**Report date:** 9 December 2026
+**Primary stack:** Node.js, Next.js, React, TypeScript, CSS
+**Planned services:** Gemini API, Neon PostgreSQL, Vercel, GitHub
 
 ---
 
@@ -24,7 +24,7 @@ It is written so that:
 
 The most important status distinction is this:
 
-> The current interface, live document-analysis adapter, PDF text extraction, Urdu voice-note transcription endpoint, browser Urdu audio playback, and document-specific question flow are implemented. Permanent database storage, user accounts, private object storage, WhatsApp integration, and production deployment are not yet complete.
+> The current interface, live document-analysis adapter, PDF text extraction, Urdu/Roman Urdu voice-note transcription endpoint, selected-language text explanations, browser voice playback, and document-specific question flow are implemented. Permanent database storage, user accounts, private object storage, WhatsApp integration, and production deployment are not yet complete.
 
 ---
 
@@ -42,7 +42,7 @@ A user uploads an image or PDF. Samjho AI is designed to:
 6. Show official-source guidance and a last-checked date.
 7. Ask the user to confirm important extracted values.
 8. Display the text Samjho could read from the document.
-9. Play the explanation aloud with an Urdu-capable voice.
+9. Play the same explanation aloud in the selected language.
 10. Let the user type or record a specific question about the document.
 11. Transcribe the voice note and answer it using the document context.
 12. Let the user delete the document.
@@ -190,9 +190,10 @@ The user sees:
 4. The API validates that a file exists.
 5. The API rejects files over 10 MB.
 6. The API rejects unsupported file types.
-7. The current demo response identifies the document using the filename and returns sample structured content.
-8. The frontend shows the result in the selected language.
-9. The user can delete the current session result.
+7. The managed multimodal model returns structured document content when available.
+8. The frontend shows one selected explanation language at a time.
+9. The user can play that explanation aloud with the browser voice control.
+10. The user can delete the current session result.
 
 ### Result flow
 
@@ -231,6 +232,8 @@ The interface deliberately uses a confirmation-oriented design. The user is told
 - Voice-note transcription API using the managed Whisper-compatible speech endpoint.
 - Document-specific question API using the document text and current explanation.
 - Browser speech playback for explanations and answers in Urdu-capable voice mode.
+- Selected-language enforcement for explanation text and question answers: Urdu, Roman Urdu, or English is shown as one language at a time.
+- Explicit voice controls for the explanation and document-question answer.
 - File-size and file-type validation.
 - Electricity-bill demo response.
 - Government-form demo response.
@@ -251,11 +254,12 @@ When the managed AI runtime is available, image uploads are sent to the configur
 
 When the managed AI runtime is unavailable, the route returns a clearly marked demo fallback. The interface remains reviewable without a model credential, but it does not claim to have understood the actual document.
 
-The browser uses `speechSynthesis` to read the current Urdu or Roman Urdu explanation aloud. Voice-note questions are recorded with `MediaRecorder`, sent to the transcription endpoint, and then passed to the question endpoint together with the document context.
+The browser uses `speechSynthesis` to read the currently displayed explanation aloud. Urdu uses an Urdu-Pakistan locale; Roman Urdu uses a Latin-script voice locale so the text is not misread as Urdu script; English uses an English-Pakistan locale when available. Voice-note questions are recorded with `MediaRecorder`, sent to the transcription endpoint, and then passed to the question endpoint together with the document context. The question endpoint receives the selected language and returns one-language answers.
 
 ### Not implemented yet
 
 - Production-grade OCR for scanned PDFs and difficult handwritten documents.
+- A downloadable server-generated audio file; the current MVP uses browser playback after the user taps the voice button.
 - Neon database connection.
 - Prisma schema and migrations.
 - User authentication.
@@ -787,6 +791,9 @@ The most important early question is:
 - Urdu/Roman Urdu voice-note transcription endpoint implemented.
 - Document-specific question endpoint implemented.
 - Browser Urdu-capable audio playback implemented.
+- Selected-language explanation and answer output implemented.
+- Explicit voice explanation and voice-answer controls implemented.
+- Clean production build and HTTP smoke verification completed after the language update.
 - Basic project documentation created.
 
 ### Phase 1 — Reliable pilot
@@ -797,6 +804,7 @@ The most important early question is:
 - Add stronger validation and error handling.
 - Select one utility provider and one form workflow.
 - Conduct 20–50 user pilot.
+- Share a deployed test URL with a small group of friends and collect language, accuracy, and voice-playback feedback.
 
 ### Phase 2 — Private persistence
 

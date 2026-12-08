@@ -31,6 +31,7 @@ a { color:inherit; text-decoration:none; }
 /* Live document and voice-question extensions */
 .listen-button { display:inline-flex; align-items:center; gap:5px; margin-left:10px; border:1px solid #cce3da; border-radius:20px; padding:5px 9px; background:#fff; color:var(--teal); font-size:9px; font-weight:700; vertical-align:middle; }
 .listen-button:hover { background:#eaf6f1; }
+.voice-hint { display:block; color:#8c9b95; font-size:9px; line-height:1.45; margin-top:9px; }
 .extracted-text { max-height:210px; overflow:auto; white-space:pre-wrap; background:#fbfcfc; border:1px solid #edf1ef; border-radius:8px; padding:13px; color:#53645e; font-family:inherit; font-size:11px; line-height:1.7; }
 .urdu-text { font-family:'Noto Nastaliq Urdu','Noto Sans Arabic',serif; line-height:2.1 !important; }
 .question-box { margin:23px 25px 0; padding:16px; background:#f7faf9; border:1px solid #e0ece7; border-radius:10px; }

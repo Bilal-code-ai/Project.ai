@@ -5,6 +5,8 @@ export const runtime = "nodejs";
 
 const MODEL = process.env.SAMJHO_LLM_MODEL || "gemini-3.8-flash";
 
+type Language = "romanUrdu" | "urdu" | "english";
+
 function cleanJson(value: string) {
   const withoutFence = value.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
   const start = withoutFence.indexOf("{");
@@ -13,15 +15,18 @@ function cleanJson(value: string) {
   return JSON.parse(withoutFence.slice(start, end + 1));
 }
 
-async function callDocumentModel(file: File, extractedText: string) {
+async function callDocumentModel(file: File, extractedText: string, language: Language) {
   const base = process.env.BUILT_IN_FORGE_API_URL;
   const key = process.env.BUILT_IN_FORGE_API_KEY;
   if (!base || !key) return null;
 
-  const prompt = `You are Samjho AI, a Pakistani document assistant. Analyze the user's document and return JSON only. Explain the document in simple Urdu script, Roman Urdu, and simple English. Extract only facts visible in the document. If a field is unreadable, use "Needs confirmation" and add it to uncertainFields. Never invent a fee, deadline, legal decision, payment instruction, or required document. The answer is guidance, not an official decision.
+  const languageInstruction = language === "urdu" ? "simple Urdu script only" : language === "romanUrdu" ? "simple Roman Urdu only, written with Latin letters" : "simple English only";
+  const prompt = `You are Samjho AI, a Pakistani document assistant. Analyze the user's document and return JSON only. The selected explanation language for labels, details, checklist, uncertainty, and source guidance is ${languageInstruction}. Keep documentText as the original readable document text, because it is shown as source text. Extract only facts visible in the document. If a field is unreadable, use the equivalent of "Needs confirmation" in the selected language and add it to uncertainFields. Never invent a fee, deadline, legal decision, payment instruction, or required document. The answer is guidance, not an official decision.
 
 Return this exact shape:
 {"documentType":"string","title":"string","documentText":"plain text visible or reconstructed from the document","summary":{"urdu":"string","romanUrdu":"string","english":"string"},"extracted":[{"label":"string","value":"string","status":"ready|review|private"}],"checklist":["string"],"uncertainFields":["string"],"sourceGuidance":"string"}
+
+Write the same explanation in all three summary fields: Urdu script in urdu, Latin-letter Roman Urdu in romanUrdu, and simple English in english. The frontend will display only the user's selected summary, so do not combine languages inside any one summary field. Also write title, extracted labels and values, checklist, uncertainty, and sourceGuidance in the selected language.
 
 Text extracted before the model saw the document (it may be empty):\n${extractedText.slice(0, 30000)}`;
   const content: Array<Record<string, unknown>> = [{ type: "text", text: prompt }];
@@ -81,8 +86,9 @@ export async function POST(request: Request) {
       }
     }
 
-    const live = await callDocumentModel(file, extractedText);
-    const response = live || demoResponse(language, extractedText);
+    const selectedLanguage: Language = language === "urdu" || language === "english" || language === "romanUrdu" ? language : "romanUrdu";
+    const live = await callDocumentModel(file, extractedText, selectedLanguage);
+    const response = live || demoResponse(selectedLanguage, extractedText);
     return NextResponse.json({ ...response, originalFileName: file.name, hasExtractedText: Boolean(response.documentText) });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "We could not read this document." }, { status: 500 });
