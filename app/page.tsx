@@ -167,15 +167,18 @@ export default function Home() {
   async function startRecording() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const recorder = new MediaRecorder(stream, { mimeType: "audio/webm" });
+      const supportedMimeType = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"].find((type) => MediaRecorder.isTypeSupported(type));
+      const recorder = supportedMimeType ? new MediaRecorder(stream, { mimeType: supportedMimeType }) : new MediaRecorder(stream);
+      const audioType = supportedMimeType || recorder.mimeType || "audio/webm";
       chunksRef.current = [];
       recorder.ondataavailable = (event) => { if (event.data.size) chunksRef.current.push(event.data); };
       recorder.onstop = async () => {
         stream.getTracks().forEach((track) => track.stop());
-        const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+        const blob = new Blob(chunksRef.current, { type: audioType });
         setTranscribing(true); setNotice("");
         try {
-          const body = new FormData(); body.append("audio", blob, "samjho-question.webm");
+          const extension = audioType.includes("ogg") ? "ogg" : audioType.includes("mp4") ? "mp4" : "webm";
+          const body = new FormData(); body.append("audio", blob, `samjho-question.${extension}`);
           const response = await fetch("/api/transcribe", { method: "POST", body });
           const data = await response.json();
           if (!response.ok) throw new Error(data.error || "Transcription failed");

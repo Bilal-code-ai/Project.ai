@@ -1,40 +1,57 @@
 # Samjho AI
 
-Mobile-first Urdu/Roman Urdu AI assistant for Pakistani bills and forms.
+Samjho AI is a mobile-first Pakistani document assistant for bills, forms, notices, and official documents. Users can upload an image or PDF, view readable document text, receive an explanation in one selected language, play the explanation aloud, and ask a document-specific typed or recorded voice question.
 
 ## Run locally
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
 ```
 
 Open `http://localhost:3000`.
 
-## Environment variables
+## Live environment variables
 
-Copy `.env.example` to `.env.local` when connecting live AI and database services. Never commit `.env.local`.
+The production app must have a live AI provider. It no longer returns a fake demo response when AI credentials are missing.
 
-## Current MVP behavior
+```env
+GEMINI_API_KEY=
+SAMJHO_LLM_MODEL=gemini-4-hydrogen
 
-The interface accepts an image or PDF, displays readable document text, explains the document in one selected language at a time—Urdu, Roman Urdu, or English—and provides extracted values and a checklist. When Urdu is selected, the main upload, result, voice, and question controls use Urdu script and right-to-left layout. After analysis, the user taps **Play voice explanation** to hear the same explanation aloud in the selected language. The user can type a specific question or record an Urdu/Roman Urdu voice note. The voice note is transcribed by `/api/transcribe`, then answered by `/api/question` in the selected language using the current document context.
+TRANSCRIPTION_API_URL=https://api.openai.com/v1
+TRANSCRIPTION_API_KEY=
+TRANSCRIPTION_MODEL=whisper-1
 
-The `/api/analyze` route uses the managed multimodal model when the platform runtime is available. It falls back to a clearly marked demo response when the runtime is unavailable. Image understanding and text-PDF parsing are implemented; scanned PDF OCR, permanent persistence, and WhatsApp delivery are future work.
+NEXT_PUBLIC_APP_URL=https://your-domain.example
+DATABASE_URL=
+```
 
-## Product scope
+`GEMINI_API_KEY` is used only on the server for document analysis and document-specific questions. Never prefix it with `NEXT_PUBLIC_`, commit it to GitHub, or place it in frontend code.
 
-Samjho AI provides guidance only. It does not replace a government office, utility provider, legal advisor, doctor, or payment service. It should never request OTPs, PINs, passwords, or full card details.
+Voice-note transcription uses the OpenAI-compatible transcription variables when they are present. Direct Gemini transcription is also attempted when only `GEMINI_API_KEY` is available, but a dedicated transcription provider is recommended for consistent browser-recorded audio support.
 
-## Planned integrations
+The managed Manus preview can continue using `BUILT_IN_FORGE_API_URL` and `BUILT_IN_FORGE_API_KEY`. Those variables are compatibility options for the managed runtime and are not required for a Vercel deployment that uses direct Gemini.
 
-- Neon PostgreSQL with Prisma
-- Private temporary file storage
-- Official source/content management
-- Human review queue
-- GitHub and Vercel deployment
+## Production behavior
 
-## Friend testing
+The `/api/analyze` route accepts images and PDFs up to 10 MB. Text-based PDFs are parsed on the server. Images and PDFs are sent to the configured live model for structured extraction. If no live AI credential is configured, the route returns a configuration error instead of a demo result.
 
-The current project is saved in the managed workspace and has not been published publicly. The Preview is for the project owner, so a friend needs a deployed URL. The safe sharing path is to connect the project to a private GitHub repository, import it into Vercel, add the AI and speech environment variables only in Vercel's server-side settings, deploy the main branch, and send the resulting HTTPS URL. Never put API keys in the repository, browser code, screenshots, or chat.
+The `/api/question` route answers questions using the current document text and selected language. It does not invent missing fees, deadlines, legal decisions, payment instructions, or required documents.
 
-For a short test, use redacted bills or sample forms. Ask testers to choose a language before uploading, compare the extracted text with the original, tap **Play voice explanation**, and try both a typed question and a recorded voice note. A public deployment should be done only after confirming the production secrets and privacy settings.
+The `/api/transcribe` route accepts recorded voice notes up to 25 MB. It uses the configured transcription provider and returns a transcription for the document question flow. Browser speech playback uses `window.speechSynthesis` and does not need an API key.
+
+The `/api/health` route reports whether AI and transcription credentials are configured. It never returns secret values. A database value may be present while the application remains stateless because persistence code has not yet been added.
+
+## Deployment
+
+Read [PRODUCTION_DEPLOYMENT_GUIDE.md](./PRODUCTION_DEPLOYMENT_GUIDE.md) for the exact Google AI Studio, Vercel, Neon, and custom-domain sequence.
+
+## Product safety
+
+Samjho AI provides guidance only. It does not replace a government office, utility provider, legal advisor, doctor, or payment service. It must never request OTPs, PINs, passwords, or full card details. Test with redacted documents before sharing the public URL.
+
+## Current limits
+
+The current application does not yet provide accounts, saved document history, private object storage, or automatic deletion workflows. Adding Neon alone does not create those features. Persistence requires a Prisma schema, migrations, server-side save/read/delete routes, retention rules, and an authentication decision.
