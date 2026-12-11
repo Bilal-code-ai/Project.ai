@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, DragEvent, useRef, useState } from "react";
+import { ChangeEvent, DragEvent, useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Check, ChevronDown, FileCheck2, FileText, HelpCircle, Languages, LockKeyhole, Menu, Mic, Pause, Play, Plus, ShieldCheck, Sparkles, Trash2, Upload, Volume2, X } from "lucide-react";
 
 type Language = "romanUrdu" | "urdu" | "english";
@@ -22,6 +22,7 @@ export default function Home() {
   const inputRef = useRef<HTMLInputElement>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
   const [language, setLanguage] = useState<Language>("romanUrdu");
   const [languageOpen, setLanguageOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -37,6 +38,13 @@ export default function Home() {
   const [speaking, setSpeaking] = useState(false);
   const languageLabel = language === "romanUrdu" ? "Roman Urdu" : language === "urdu" ? "اردو" : "English";
   const urduMode = language === "urdu";
+  useEffect(() => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const updateVoices = () => { voicesRef.current = window.speechSynthesis.getVoices(); };
+    updateVoices();
+    window.speechSynthesis.addEventListener("voiceschanged", updateVoices);
+    return () => window.speechSynthesis.removeEventListener("voiceschanged", updateVoices);
+  }, []);
   const ui = urduMode ? {
     eyebrow: "دستاویزات، آسان وضاحت کے ساتھ",
     heading: "آپ کیا سمجھنا چاہتے ہیں؟",
@@ -208,11 +216,24 @@ export default function Home() {
     finally { setAnswerLoading(false); }
   }
 
-  function speak(text: string) {
+  async function speak(text: string) {
     if (typeof window === "undefined" || !text) return;
     window.speechSynthesis.cancel();
+    window.speechSynthesis.resume();
+    if (!voicesRef.current.length) {
+      await new Promise<void>((resolve) => {
+        const timer = window.setTimeout(resolve, 700);
+        const update = () => {
+          voicesRef.current = window.speechSynthesis.getVoices();
+          window.clearTimeout(timer);
+          window.speechSynthesis.removeEventListener("voiceschanged", update);
+          resolve();
+        };
+        window.speechSynthesis.addEventListener("voiceschanged", update, { once: true });
+      });
+    }
     const utterance = new SpeechSynthesisUtterance(text);
-    const voices = window.speechSynthesis.getVoices();
+    const voices = voicesRef.current.length ? voicesRef.current : window.speechSynthesis.getVoices();
     const preferredLanguages = language === "urdu" ? ["ur-PK", "ur-IN", "ur"] : language === "romanUrdu" ? ["en-PK", "en-IN", "en-GB", "en-US"] : ["en-PK", "en-US", "en-GB"];
     const voice = voices.find((item) => preferredLanguages.some((preferred) => item.lang.toLowerCase() === preferred.toLowerCase()))
       || voices.find((item) => preferredLanguages.some((preferred) => item.lang.toLowerCase().startsWith(preferred.toLowerCase().slice(0, 2))));

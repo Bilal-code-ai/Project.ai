@@ -85,15 +85,17 @@ ${extractedText.slice(0, 30000)}`;
 
   if (hasDirectGeminiCredentials()) {
     const input: GeminiInput[] = [{ type: "text", text: prompt }];
-    const encoded = Buffer.from(await file.arrayBuffer()).toString("base64");
-    if (file.type.startsWith("image/")) input.push({ type: "image", data: encoded, mime_type: file.type });
-    if (file.type === "application/pdf") input.push({ type: "document", data: encoded, mime_type: "application/pdf" });
+    if (file.type.startsWith("image/") || (file.type === "application/pdf" && !extractedText)) {
+      const encoded = Buffer.from(await file.arrayBuffer()).toString("base64");
+      if (file.type.startsWith("image/")) input.push({ type: "image", data: encoded, mime_type: file.type });
+      if (file.type === "application/pdf") input.push({ type: "document", data: encoded, mime_type: "application/pdf" });
+    }
     const text = await callGemini({
       model: MODEL,
       input,
       systemInstruction: "Return only the requested JSON object. Do not add Markdown or commentary.",
       responseFormat: { type: "text", mime_type: "application/json", schema: documentSchema },
-      maxOutputTokens: 3000,
+      maxOutputTokens: 2200,
     });
     return { ...cleanJson(text), mode: "live", model: MODEL };
   }
