@@ -54,7 +54,7 @@ const documentSchema = {
 };
 
 function selectedLanguageInstruction(language: Language) {
-  return language === "urdu" ? "simple Urdu script only" : language === "romanUrdu" ? "simple Roman Urdu only, written with Latin letters" : "simple English only";
+  return language === "urdu" ? "simple Urdu script only; do not use English words except unavoidable proper names, numbers, or abbreviations copied from the document" : language === "romanUrdu" ? "simple Roman Urdu only, written with Latin letters; do not use Urdu script and do not mix in English sentences" : "simple English only";
 }
 
 async function callManagedModel(content: Array<Record<string, unknown>>) {
@@ -76,12 +76,12 @@ async function callManagedModel(content: Array<Record<string, unknown>>) {
 
 async function callDocumentModel(file: File, extractedText: string, language: Language) {
   const languageInstruction = selectedLanguageInstruction(language);
-  const prompt = `You are Samjho AI, a Pakistani document assistant. Analyze the user's document and return JSON only. The selected explanation language for labels, details, checklist, uncertainty, and source guidance is ${languageInstruction}. Keep documentText as the original readable document text, because it is shown as source text. Extract only facts visible in the document. If a field is unreadable, use the equivalent of "Needs confirmation" in the selected language and add it to uncertainFields. Never invent a fee, deadline, legal decision, payment instruction, or required document. The answer is guidance, not an official decision.
+  const prompt = `You are Samjho AI, a Pakistani document assistant. Analyze the user's document and return JSON only. The selected explanation language for the title, document type, labels, values, summary, checklist, uncertainty, and source guidance is ${languageInstruction}. Keep documentText as the original readable document text, because it is shown as source text and may contain the document's original language. Extract only facts visible in the document. If a field is unreadable, use the equivalent of "Needs confirmation" in the selected language and add it to uncertainFields. Never invent a fee, deadline, legal decision, payment instruction, or required document. The answer is guidance, not an official decision.
 
 Return this exact shape:
 {"documentType":"string","title":"string","documentText":"plain text visible or reconstructed from the document","summary":{"urdu":"string","romanUrdu":"string","english":"string"},"extracted":[{"label":"string","value":"string","status":"ready|review|private"}],"checklist":["string"],"uncertainFields":["string"],"sourceGuidance":"string"}
 
-Write the same explanation in all three summary fields: Urdu script in urdu, Latin-letter Roman Urdu in romanUrdu, and simple English in english. The frontend will display only the user's selected summary, so do not combine languages inside any one summary field. Also write title, extracted labels and values, checklist, uncertainty, and sourceGuidance in the selected language.
+Write the same explanation in all three summary fields: Urdu script in urdu, Latin-letter Roman Urdu in romanUrdu, and simple English in english. The frontend will display only the user's selected summary, so do not combine languages inside any one summary field. Also write title, documentType, extracted labels and values, checklist, uncertainty, and sourceGuidance in the selected language. For the selected language, use one language consistently throughout; do not add English headings or translations.
 
 Text extracted before the model saw the document (it may be empty):
 ${extractedText.slice(0, 30000)}`;

@@ -146,8 +146,13 @@ export default function Home() {
     seeAll: "See all",
     footer: "Built for everyday clarity in Pakistan",
     privacy: "Privacy",
-    version: "v0.3 live-flow",
+    version: "ورژن ۰.۳ — براہِ راست عمل",
   };
+  const displayRecentDocs = urduMode ? [
+    { name: "بجلی کا بل — نومبر ۲۰۲۶", type: "بل", time: "آج، صبح ۱۰:۴۲", color: "teal" },
+    { name: "ڈومیسائل درخواست فارم", type: "فارم", time: "کل، شام ۴:۱۸", color: "yellow" },
+    { name: "گیس کا بل — اکتوبر ۲۰۲۶", type: "بل", time: "۵ دسمبر ۲۰۲۶", color: "blue" },
+  ] : recentDocs;
 
   async function analyze(selected: File) {
     setFile(selected); setResult(null); setAnswer(""); setNotice(""); setProcessing(true);
@@ -207,8 +212,15 @@ export default function Home() {
     if (typeof window === "undefined" || !text) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = language === "urdu" ? "ur-PK" : "en-PK";
-    utterance.rate = 0.86; utterance.onstart = () => setSpeaking(true); utterance.onend = () => setSpeaking(false); utterance.onerror = () => setSpeaking(false);
+    const voices = window.speechSynthesis.getVoices();
+    const preferredLanguages = language === "urdu" ? ["ur-PK", "ur-IN", "ur"] : language === "romanUrdu" ? ["en-PK", "en-IN", "en-GB", "en-US"] : ["en-PK", "en-US", "en-GB"];
+    const voice = voices.find((item) => preferredLanguages.some((preferred) => item.lang.toLowerCase() === preferred.toLowerCase()))
+      || voices.find((item) => preferredLanguages.some((preferred) => item.lang.toLowerCase().startsWith(preferred.toLowerCase().slice(0, 2))));
+    if (voice) { utterance.voice = voice; utterance.lang = voice.lang; }
+    else utterance.lang = language === "urdu" ? "ur-PK" : "en-PK";
+    utterance.rate = language === "urdu" ? 0.72 : language === "romanUrdu" ? 0.78 : 0.84;
+    utterance.pitch = 1;
+    utterance.onstart = () => setSpeaking(true); utterance.onend = () => setSpeaking(false); utterance.onerror = () => setSpeaking(false);
     window.speechSynthesis.speak(utterance);
   }
 
@@ -220,7 +232,7 @@ export default function Home() {
         <div className="brand-lockup"><div className="brand-mark"><FileText size={19} strokeWidth={2.5} /><span /></div><div><strong>Samjho</strong><b>AI</b><small>{urduMode ? "اگلے قدم واضح" : "Clear next steps"}</small></div></div>
         <nav className="nav-list" aria-label={urduMode ? "مرکزی نیویگیشن" : "Main navigation"}><a className="nav-item active" href="#overview"><span className="nav-icon"><FileCheck2 size={17} /></span>{ui.overview}</a><a className="nav-item" href="#documents"><span className="nav-icon"><FileText size={17} /></span>{ui.myDocuments} <em>3</em></a><a className="nav-item" href="#help"><span className="nav-icon"><HelpCircle size={17} /></span>{ui.howWorks}</a></nav>
         <div className="sidebar-note"><ShieldCheck size={18} /><div><strong>{ui.privacyFirst}</strong><p>{ui.privacyNote}</p></div></div>
-        <div className="sidebar-bottom"><div className="avatar">BN</div><div><strong>Bilal Nadeem</strong><span>Personal workspace</span></div><ChevronDown size={16} /></div>
+        <div className="sidebar-bottom"><div className="avatar">BN</div><div><strong>Bilal Nadeem</strong><span>{urduMode ? "ذاتی ورک اسپیس" : "Personal workspace"}</span></div><ChevronDown size={16} /></div>
       </aside>
       <section className="content-area" id="overview">
         <header className="topbar"><button className="mobile-menu" aria-label={urduMode ? "مینو کھولیں" : "Open menu"}><Menu size={21} /></button><div className="breadcrumb"><span>{ui.workspace}</span><b>/</b><strong>{ui.overview}</strong></div><div className="top-actions"><button className="help-link"><HelpCircle size={16} /> {ui.help}</button><div className="top-avatar">BN</div></div></header>
@@ -228,7 +240,7 @@ export default function Home() {
           <div className="hero-row"><div><p className="eyebrow">{ui.eyebrow}</p><h1>{urduMode ? ui.heading : <>What would you like<br /><span>to understand?</span></>}</h1><p className="hero-copy">{ui.heroCopy}</p></div><div className="language-control"><Languages size={16} /><span>{ui.explainIn}</span><button onClick={() => setLanguageOpen(!languageOpen)}>{languageLabel}<ChevronDown size={15} /></button>{languageOpen && <div className="language-menu">{([["romanUrdu", "Roman Urdu"], ["urdu", "اردو"], ["english", "English"]] as [Language, string][]).map(([key, label]) => <button key={key} onClick={() => { window.speechSynthesis?.cancel(); setSpeaking(false); setLanguage(key); setAnswer(""); setLanguageOpen(false); }}>{label}{language === key && <Check size={14} />}</button>)}</div>}</div></div>
           <div className="workspace-grid">
             <div className="primary-column">
-              <div className={`upload-card ${dragging ? "dragging" : ""}`} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}><div className="upload-orbit"><Upload size={22} /></div><h2>{processing ? ui.reading : file ? file.name : ui.drop}</h2><p>{processing ? ui.preparing : ui.choose}</p>{!processing && <button className="primary-button" onClick={() => inputRef.current?.click()}><Plus size={18} /> {ui.upload}</button>}<input ref={inputRef} type="file" accept="image/*,.pdf,application/pdf" onChange={onFileChange} hidden /><div className="upload-meta"><span><LockKeyhole size={14} /> {urduMode ? "پہلے سے نجی" : "Private by default"}</span><i /><span>{urduMode ? "تصاویر یا PDF" : "Images or PDF"}</span><i /><span>{urduMode ? "10 MB تک" : "Up to 10 MB"}</span></div></div>
+              <div className={`upload-card ${dragging ? "dragging" : ""}`} onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}><div className="upload-orbit"><Upload size={22} /></div><h2>{processing ? ui.reading : file ? file.name : ui.drop}</h2><p>{processing ? ui.preparing : ui.choose}</p>{!processing && <button className="primary-button" onClick={() => inputRef.current?.click()}><Plus size={18} /> {ui.upload}</button>}<input ref={inputRef} type="file" accept="image/*,.pdf,application/pdf" onChange={onFileChange} hidden /><div className="upload-meta"><span><LockKeyhole size={14} /> {urduMode ? "پہلے سے نجی" : "Private by default"}</span><i /><span>{urduMode ? "تصاویر یا پی ڈی ایف" : "Images or PDF"}</span><i /><span>{urduMode ? "۱۰ ایم بی تک" : "Up to 10 MB"}</span></div></div>
               {notice && <div className="notice error"><X size={17} /><span>{notice}</span></div>}
               {result && <div className="result-card" id="result">
                 <div className="result-header"><div><div className="result-kicker"><span className="status-dot" /> {result.mode === "live" ? ui.liveAi : ui.demoAi} <span className="confidence">{result.model || "Samjho engine"}</span></div><h2>{result.title}</h2><p>{result.documentType} · {result.originalFileName}</p></div><button className="icon-button" onClick={clearResult} aria-label={ui.delete}><Trash2 size={17} /></button></div>
@@ -241,7 +253,7 @@ export default function Home() {
                 <div className="result-footer"><span><LockKeyhole size={14} /> {ui.sessionOnly}</span><button onClick={clearResult}>{urduMode ? "دستاویز حذف کریں" : "Delete document"}</button></div>
               </div>}
             </div>
-            <aside className="right-column"><div className="side-card language-card"><div className="side-card-icon yellow"><Languages size={18} /></div><div><h3>{ui.askInLanguage}</h3><p>{ui.askInLanguageCopy}</p></div><span className="mini-arrow">↗</span></div><div className="side-card privacy-card"><div className="privacy-head"><span className="side-card-icon green"><LockKeyhole size={17} /></span><span className="verified-pill"><Check size={12} /> {ui.protected}</span></div><h3>{ui.privacyBuilt}</h3><p>{ui.privacyBuiltCopy}</p><a href="#privacy">{ui.privacyPromise} <ArrowUpRight size={13} /></a></div><div className="recent-card" id="documents"><div className="recent-head"><h3>{ui.recent}</h3><button>{ui.seeAll} <ArrowUpRight size={13} /></button></div>{recentDocs.map((doc) => <div className="recent-item" key={doc.name}><div className={`doc-thumb ${doc.color}`}><FileText size={17} /></div><div><strong>{doc.name}</strong><span>{doc.type} · {doc.time}</span></div><button aria-label={`${urduMode ? "کھولیں" : "Open"} ${doc.name}`}><ArrowUpRight size={15} /></button></div>)}</div></aside>
+            <aside className="right-column"><div className="side-card language-card"><div className="side-card-icon yellow"><Languages size={18} /></div><div><h3>{ui.askInLanguage}</h3><p>{ui.askInLanguageCopy}</p></div><span className="mini-arrow">↗</span></div><div className="side-card privacy-card"><div className="privacy-head"><span className="side-card-icon green"><LockKeyhole size={17} /></span><span className="verified-pill"><Check size={12} /> {ui.protected}</span></div><h3>{ui.privacyBuilt}</h3><p>{ui.privacyBuiltCopy}</p><a href="#privacy">{ui.privacyPromise} <ArrowUpRight size={13} /></a></div><div className="recent-card" id="documents"><div className="recent-head"><h3>{ui.recent}</h3><button>{ui.seeAll} <ArrowUpRight size={13} /></button></div>{displayRecentDocs.map((doc) => <div className="recent-item" key={doc.name}><div className={`doc-thumb ${doc.color}`}><FileText size={17} /></div><div><strong>{doc.name}</strong><span>{doc.type} · {doc.time}</span></div><button aria-label={`${urduMode ? "کھولیں" : "Open"} ${doc.name}`}><ArrowUpRight size={15} /></button></div>)}</div></aside>
           </div>
           <footer className="page-footer"><span>Samjho AI · {ui.footer}</span><span><a href="#privacy">{ui.privacy}</a><a href="#help">{ui.howWorks}</a><span>{ui.version}</span></span></footer>
         </div>
