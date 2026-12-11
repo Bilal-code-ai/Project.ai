@@ -6,12 +6,7 @@ import { ArrowUpRight, Check, ChevronDown, FileCheck2, FileText, HelpCircle, Lan
 type Language = "romanUrdu" | "urdu" | "english";
 type Summary = string | { romanUrdu?: string; urdu?: string; english?: string };
 type Result = { mode: string; model?: string; documentType: string; title: string; confidence?: number; documentText?: string; summary: Summary; extracted: { label: string; value: string; status: string }[]; checklist: string[]; uncertainFields?: string[]; sourceGuidance: string; originalFileName?: string };
-
-const recentDocs = [
-  { name: "Electricity bill — Nov 2026", type: "Bill", time: "Today, 10:42 AM", color: "teal" },
-  { name: "Domicile application form", type: "Form", time: "Yesterday, 4:18 PM", color: "yellow" },
-  { name: "Gas bill — Oct 2026", type: "Bill", time: "05 Dec 2026", color: "blue" },
-];
+type UploadedDocument = { id: string; name: string; type: string; time: string; color: string; mimeType: string; result: Result };
 
 function summaryFor(result: Result, language: Language) {
   if (typeof result.summary === "string") return result.summary;
@@ -36,6 +31,9 @@ export default function Home() {
   const [answer, setAnswer] = useState("");
   const [answerLoading, setAnswerLoading] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [uploadedDocs, setUploadedDocs] = useState<UploadedDocument[]>([]);
+  const [activeDocumentId, setActiveDocumentId] = useState<string | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
   const languageLabel = language === "romanUrdu" ? "Roman Urdu" : language === "urdu" ? "اردو" : "English";
   const urduMode = language === "urdu";
   useEffect(() => {
@@ -156,12 +154,6 @@ export default function Home() {
     privacy: "Privacy",
     version: "ورژن ۰.۳ — براہِ راست عمل",
   };
-  const displayRecentDocs = urduMode ? [
-    { name: "بجلی کا بل — نومبر ۲۰۲۶", type: "بل", time: "آج، صبح ۱۰:۴۲", color: "teal" },
-    { name: "ڈومیسائل درخواست فارم", type: "فارم", time: "کل، شام ۴:۱۸", color: "yellow" },
-    { name: "گیس کا بل — اکتوبر ۲۰۲۶", type: "بل", time: "۵ دسمبر ۲۰۲۶", color: "blue" },
-  ] : recentDocs;
-
   async function analyze(selected: File) {
     setFile(selected); setResult(null); setAnswer(""); setNotice(""); setProcessing(true);
     const body = new FormData(); body.append("file", selected); body.append("language", language);
@@ -169,7 +161,11 @@ export default function Home() {
       const response = await fetch("/api/analyze", { method: "POST", body });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Unable to read document");
-      setResult(data);
+      const analyzed = data as Result;
+      const documentId = `${Date.now()}-${selected.name}`;
+      setResult(analyzed);
+      setActiveDocumentId(documentId);
+      setUploadedDocs((previous) => [{ id: documentId, name: selected.name, type: analyzed.documentType || "Document", time: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }), color: selected.type === "application/pdf" ? "teal" : "blue", mimeType: selected.type, result: analyzed }, ...previous]);
     } catch (error) { setNotice(error instanceof Error ? error.message : "Please try again."); }
     finally { setProcessing(false); }
   }
@@ -247,16 +243,34 @@ export default function Home() {
 
   function clearResult() { window.speechSynthesis?.cancel(); setFile(null); setResult(null); setAnswer(""); setQuestion(""); setNotice(""); if (inputRef.current) inputRef.current.value = ""; }
 
+  function deleteActiveDocument() {
+    window.speechSynthesis?.cancel();
+    setUploadedDocs((previous) => activeDocumentId ? previous.filter((document) => document.id !== activeDocumentId) : previous);
+    setActiveDocumentId(null); setFile(null); setResult(null); setAnswer(""); setQuestion(""); setNotice("");
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  function openDocument(uploaded: UploadedDocument) {
+    window.speechSynthesis?.cancel();
+    setFile(new File([], uploaded.name, { type: uploaded.mimeType })); setResult(uploaded.result); setActiveDocumentId(uploaded.id); setAnswer(""); setQuestion(""); setNotice("");
+    window.setTimeout(() => document.getElementById("result")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+  }
+
+  function openHelp() {
+    setHelpOpen(true);
+    window.setTimeout(() => document.getElementById("help")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+  }
+
   return (
     <main className={`app-shell ${urduMode ? "urdu-interface" : ""}`}>
       <aside className="sidebar">
         <div className="brand-lockup"><div className="brand-mark"><FileText size={19} strokeWidth={2.5} /><span /></div><div><strong>Samjho</strong><b>AI</b><small>{urduMode ? "اگلے قدم واضح" : "Clear next steps"}</small></div></div>
-        <nav className="nav-list" aria-label={urduMode ? "مرکزی نیویگیشن" : "Main navigation"}><a className="nav-item active" href="#overview"><span className="nav-icon"><FileCheck2 size={17} /></span>{ui.overview}</a><a className="nav-item" href="#documents"><span className="nav-icon"><FileText size={17} /></span>{ui.myDocuments} <em>3</em></a><a className="nav-item" href="#help"><span className="nav-icon"><HelpCircle size={17} /></span>{ui.howWorks}</a></nav>
+        <nav className="nav-list" aria-label={urduMode ? "مرکزی نیویگیشن" : "Main navigation"}><a className="nav-item active" href="#overview"><span className="nav-icon"><FileCheck2 size={17} /></span>{ui.overview}</a><button className="nav-item nav-button" onClick={() => document.getElementById("documents")?.scrollIntoView({ behavior: "smooth", block: "start" })}><span className="nav-icon"><FileText size={17} /></span>{ui.myDocuments} <em>{uploadedDocs.length}</em></button><button className={`nav-item nav-button ${helpOpen ? "selected" : ""}`} onClick={openHelp}><span className="nav-icon"><HelpCircle size={17} /></span>{ui.howWorks}</button></nav>
         <div className="sidebar-note"><ShieldCheck size={18} /><div><strong>{ui.privacyFirst}</strong><p>{ui.privacyNote}</p></div></div>
         <div className="sidebar-bottom"><div className="avatar">BN</div><div><strong>Bilal Nadeem</strong><span>{urduMode ? "ذاتی ورک اسپیس" : "Personal workspace"}</span></div><ChevronDown size={16} /></div>
       </aside>
       <section className="content-area" id="overview">
-        <header className="topbar"><button className="mobile-menu" aria-label={urduMode ? "مینو کھولیں" : "Open menu"}><Menu size={21} /></button><div className="breadcrumb"><span>{ui.workspace}</span><b>/</b><strong>{ui.overview}</strong></div><div className="top-actions"><button className="help-link"><HelpCircle size={16} /> {ui.help}</button><div className="top-avatar">BN</div></div></header>
+        <header className="topbar"><button className="mobile-menu" aria-label={urduMode ? "مینو کھولیں" : "Open menu"}><Menu size={21} /></button><div className="breadcrumb"><span>{ui.workspace}</span><b>/</b><strong>{ui.overview}</strong></div><div className="top-actions"><button className="help-link" onClick={openHelp}><HelpCircle size={16} /> {ui.help}</button><div className="top-avatar">BN</div></div></header>
         <div className="content-wrap">
           <div className="hero-row"><div><p className="eyebrow">{ui.eyebrow}</p><h1>{urduMode ? ui.heading : <>What would you like<br /><span>to understand?</span></>}</h1><p className="hero-copy">{ui.heroCopy}</p></div><div className="language-control"><Languages size={16} /><span>{ui.explainIn}</span><button onClick={() => setLanguageOpen(!languageOpen)}>{languageLabel}<ChevronDown size={15} /></button>{languageOpen && <div className="language-menu">{([["romanUrdu", "Roman Urdu"], ["urdu", "اردو"], ["english", "English"]] as [Language, string][]).map(([key, label]) => <button key={key} onClick={() => { window.speechSynthesis?.cancel(); setSpeaking(false); setLanguage(key); setAnswer(""); setLanguageOpen(false); }}>{label}{language === key && <Check size={14} />}</button>)}</div>}</div></div>
           <div className="workspace-grid">
@@ -271,10 +285,10 @@ export default function Home() {
                 <div className="result-section"><div className="section-heading"><span>{ui.next}</span><small>{result.checklist.length} {ui.steps}</small></div><ol className="checklist">{result.checklist.map((item, index) => <li key={item}><span>{index + 1}</span><p>{item}</p></li>)}</ol></div>
                 <div className="question-box"><div className="section-heading"><span>{ui.ask}</span><small>{ui.textVoice}</small></div><p>{ui.askCopy}</p><div className="question-controls"><textarea value={question} onChange={(event) => setQuestion(event.target.value)} placeholder={ui.placeholder} rows={2} /><div className="question-actions"><button className={`record-button ${recording ? "recording" : ""}`} onClick={recording ? stopRecording : startRecording}>{recording ? <Pause size={16} /> : <Mic size={16} />} {recording ? ui.stopRecording : transcribing ? ui.transcribing : ui.voiceNote}</button><button className="ask-button" onClick={() => void askQuestion()} disabled={answerLoading || !question.trim()}>{answerLoading ? ui.thinking : ui.askSamjho}<ArrowUpRight size={15} /></button></div></div>{answer && <div className="answer-box"><div className="answer-label"><Sparkles size={14} /> {ui.answer} <button className="listen-button" onClick={() => speak(answer)}><Volume2 size={13} /> {ui.playAnswer}</button></div><p className={language === "urdu" ? "urdu-text" : ""}>{answer}</p></div>}</div>
                 <div className="source-box"><ShieldCheck size={17} /><div><strong>{ui.sourceTitle}</strong><p>{result.sourceGuidance}</p><a href="#sources">{ui.sourceLink} <ArrowUpRight size={13} /></a></div></div>
-                <div className="result-footer"><span><LockKeyhole size={14} /> {ui.sessionOnly}</span><button onClick={clearResult}>{urduMode ? "دستاویز حذف کریں" : "Delete document"}</button></div>
+                <div className="result-footer"><span><LockKeyhole size={14} /> {ui.sessionOnly}</span><button onClick={deleteActiveDocument}>{urduMode ? "دستاویز حذف کریں" : "Delete document"}</button></div>
               </div>}
             </div>
-            <aside className="right-column"><div className="side-card language-card"><div className="side-card-icon yellow"><Languages size={18} /></div><div><h3>{ui.askInLanguage}</h3><p>{ui.askInLanguageCopy}</p></div><span className="mini-arrow">↗</span></div><div className="side-card privacy-card"><div className="privacy-head"><span className="side-card-icon green"><LockKeyhole size={17} /></span><span className="verified-pill"><Check size={12} /> {ui.protected}</span></div><h3>{ui.privacyBuilt}</h3><p>{ui.privacyBuiltCopy}</p><a href="#privacy">{ui.privacyPromise} <ArrowUpRight size={13} /></a></div><div className="recent-card" id="documents"><div className="recent-head"><h3>{ui.recent}</h3><button>{ui.seeAll} <ArrowUpRight size={13} /></button></div>{displayRecentDocs.map((doc) => <div className="recent-item" key={doc.name}><div className={`doc-thumb ${doc.color}`}><FileText size={17} /></div><div><strong>{doc.name}</strong><span>{doc.type} · {doc.time}</span></div><button aria-label={`${urduMode ? "کھولیں" : "Open"} ${doc.name}`}><ArrowUpRight size={15} /></button></div>)}</div></aside>
+            <aside className="right-column"><div className="side-card language-card"><div className="side-card-icon yellow"><Languages size={18} /></div><div><h3>{ui.askInLanguage}</h3><p>{ui.askInLanguageCopy}</p></div><span className="mini-arrow">↗</span></div><div className="side-card privacy-card"><div className="privacy-head"><span className="side-card-icon green"><LockKeyhole size={17} /></span><span className="verified-pill"><Check size={12} /> {ui.protected}</span></div><h3>{ui.privacyBuilt}</h3><p>{ui.privacyBuiltCopy}</p><a href="#privacy">{ui.privacyPromise} <ArrowUpRight size={13} /></a></div><div className="recent-card" id="documents"><div className="recent-head"><h3>{ui.recent}</h3><span className="document-count">{uploadedDocs.length}</span></div>{uploadedDocs.length ? uploadedDocs.map((doc) => <button className="recent-item recent-item-button" key={doc.id} onClick={() => openDocument(doc)}><div className={`doc-thumb ${doc.color}`}><FileText size={17} /></div><div><strong>{doc.name}</strong><span>{doc.type} · {doc.time}</span></div><ArrowUpRight size={15} /></button>) : <div className="empty-documents"><FileText size={20} /><p>{urduMode ? "ابھی کوئی دستاویز اپ لوڈ نہیں ہوئی" : "Your uploaded documents will appear here."}</p></div>}</div><div className={`help-card ${helpOpen ? "help-card-open" : ""}`} id="help"><div className="help-card-heading"><span className="side-card-icon green"><HelpCircle size={18} /></span><div><h3>{ui.howWorks}</h3><p>{urduMode ? "سمجھے کو مؤثر طریقے سے استعمال کرنے کے لیے" : "Use Samjho AI in three simple steps"}</p></div></div>{helpOpen && <div className="help-steps"><div><b>01</b><p>{urduMode ? "بل، فارم یا پی ڈی ایف اپ لوڈ کریں۔" : "Upload a bill, form, image, or PDF."}</p></div><div><b>02</b><p>{urduMode ? "اپنی پسند کی زبان منتخب کریں۔" : "Choose Urdu, Roman Urdu, or English."}</p></div><div><b>03</b><p>{urduMode ? "وضاحت سنیں یا سوال پوچھیں۔" : "Read, listen, or ask a question about it."}</p></div></div>}<button className="help-toggle" onClick={() => setHelpOpen((open) => !open)}>{helpOpen ? (urduMode ? "بند کریں" : "Close help") : (urduMode ? "مدد دیکھیں" : "View quick guide")} <ArrowUpRight size={13} /></button></div></aside>
           </div>
           <footer className="page-footer"><span>Samjho AI · {ui.footer}</span><span><a href="#privacy">{ui.privacy}</a><a href="#help">{ui.howWorks}</a><span>{ui.version}</span></span></footer>
         </div>
