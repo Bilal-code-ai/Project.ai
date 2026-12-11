@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { callGemini, hasDirectGeminiCredentials } from "../../lib/gemini";
 
 export const runtime = "nodejs";
-const MODEL = process.env.SAMJHO_LLM_MODEL || "gemini-4-hydrogen";
+const MODEL = process.env.SAMJHO_LLM_MODEL || "gemini-3.8-flash";
 type Language = "romanUrdu" | "urdu" | "english";
 
 function languageInstruction(language: Language) {

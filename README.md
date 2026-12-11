@@ -18,7 +18,7 @@ The production app must have a live AI provider. It no longer returns a fake dem
 
 ```env
 GEMINI_API_KEY=
-SAMJHO_LLM_MODEL=gemini-4-hydrogen
+SAMJHO_LLM_MODEL=gemini-3.8-flash
 
 TRANSCRIPTION_API_URL=https://api.openai.com/v1
 TRANSCRIPTION_API_KEY=
