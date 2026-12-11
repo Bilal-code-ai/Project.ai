@@ -55,3 +55,6 @@ Samjho AI provides guidance only. It does not replace a government office, utili
 ## Current limits
 
 The current application does not yet provide accounts, saved document history, private object storage, or automatic deletion workflows. Adding Neon alone does not create those features. Persistence requires a Prisma schema, migrations, server-side save/read/delete routes, retention rules, and an authentication decision.
+
+
+<!-- Deployment sync marker: latest production source is the live Samjho AI implementation. -->
