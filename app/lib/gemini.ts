@@ -62,19 +62,28 @@ export async function callGemini(options: GeminiCallOptions) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY is not configured.");
 
-  const response = await fetch(`${GEMINI_API_BASE_URL}/interactions`, {
+  const parts = typeof options.input === "string"
+    ? [{ text: options.input }]
+    : options.input.map((item) => {
+      if (item.type === "text") return { text: item.text };
+      return { inlineData: { mimeType: item.mime_type, data: item.data } };
+    });
+
+  const response = await fetch(`${GEMINI_API_BASE_URL}/models/${options.model}:generateContent`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       "x-goog-api-key": key,
     },
     body: JSON.stringify({
-      model: options.model,
-      input: options.input,
-      ...(options.systemInstruction ? { system_instruction: options.systemInstruction } : {}),
-      ...(options.responseFormat ? { response_format: options.responseFormat } : {}),
-      generation_config: {
-        max_output_tokens: options.maxOutputTokens ?? 3000,
+      contents: [{ role: "user", parts }],
+      ...(options.systemInstruction ? { systemInstruction: { parts: [{ text: options.systemInstruction }] } } : {}),
+      generationConfig: {
+        maxOutputTokens: options.maxOutputTokens ?? 3000,
+        ...(options.responseFormat ? {
+          responseMimeType: options.responseFormat.mime_type,
+          responseSchema: options.responseFormat.schema,
+        } : {}),
       },
     }),
   });
@@ -84,7 +93,7 @@ export async function callGemini(options: GeminiCallOptions) {
     throw new Error(payload.error?.message || "The Gemini AI service is unavailable.");
   }
 
-  const text = findOutputText(payload);
+  const text = payload.candidates?.[0]?.content?.parts?.map((part: unknown) => findOutputText(part)).find((item: string | null): item is string => Boolean(item)) || findOutputText(payload);
   if (!text) {
     const fields = payload && typeof payload === "object" ? Object.keys(payload as Record<string, unknown>).slice(0, 12).join(", ") : "unknown";
     throw new Error(`Gemini returned no text response. Response fields: ${fields || "none"}.`);
