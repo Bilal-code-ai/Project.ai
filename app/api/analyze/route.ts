@@ -18,14 +18,12 @@ function cleanJson(value: string) {
 
 const documentSchema = {
   type: "object",
-  additionalProperties: false,
   properties: {
     documentType: { type: "string" },
     title: { type: "string" },
     documentText: { type: "string" },
     summary: {
       type: "object",
-      additionalProperties: false,
       properties: {
         urdu: { type: "string" },
         romanUrdu: { type: "string" },
@@ -37,7 +35,6 @@ const documentSchema = {
       type: "array",
       items: {
         type: "object",
-        additionalProperties: false,
         properties: {
           label: { type: "string" },
           value: { type: "string" },
