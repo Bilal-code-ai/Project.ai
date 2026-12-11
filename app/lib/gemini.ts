@@ -24,23 +24,36 @@ export function hasDirectGeminiCredentials() {
   return Boolean(process.env.GEMINI_API_KEY);
 }
 
-function findOutputText(value: unknown): string | null {
-  if (typeof value === "string") return value;
+function findOutputText(value: unknown, seen = new Set<object>()): string | null {
+  if (typeof value === "string" && value.trim()) return value;
   if (!value || typeof value !== "object") return null;
+  if (seen.has(value)) return null;
+  seen.add(value);
+
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const text = findOutputText(item, seen);
+      if (text) return text;
+    }
+    return null;
+  }
+
   const record = value as Record<string, unknown>;
-  if (typeof record.output_text === "string") return record.output_text;
-  if (typeof record.text === "string") return record.text;
-  if (Array.isArray(record.output)) {
-    const text = record.output.map(findOutputText).find((item): item is string => Boolean(item));
+  for (const key of ["output_text", "text"]) {
+    if (typeof record[key] === "string" && record[key].trim()) return record[key] as string;
+  }
+
+  // Interactions API responses expose the final answer as a model_output step.
+  // Keep the priority explicit so metadata or echoed input is never selected first.
+  for (const key of ["model_output", "output", "outputs", "response", "content", "parts", "steps", "result", "data", "json"]) {
+    const text = findOutputText(record[key], seen);
     if (text) return text;
   }
-  if (Array.isArray(record.content)) {
-    const text = record.content.map(findOutputText).find((item): item is string => Boolean(item));
-    if (text) return text;
-  }
-  if (Array.isArray(record.parts)) {
-    const text = record.parts.map(findOutputText).find((item): item is string => Boolean(item));
-    if (text) return text;
+
+  // Some structured-output responses return the JSON object directly instead of
+  // serializing it into a text field.
+  if (typeof record.documentType === "string" && record.summary && record.extracted) {
+    return JSON.stringify(record);
   }
   return null;
 }
@@ -72,6 +85,9 @@ export async function callGemini(options: GeminiCallOptions) {
   }
 
   const text = findOutputText(payload);
-  if (!text) throw new Error("Gemini returned no text response.");
+  if (!text) {
+    const fields = payload && typeof payload === "object" ? Object.keys(payload as Record<string, unknown>).slice(0, 12).join(", ") : "unknown";
+    throw new Error(`Gemini returned no text response. Response fields: ${fields || "none"}.`);
+  }
   return text;
 }
