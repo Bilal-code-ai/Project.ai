@@ -134,6 +134,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ...response, originalFileName: file.name, hasExtractedText: Boolean(response.documentText) });
   } catch (error) {
     const message = error instanceof Error ? error.message : "We could not read this document.";
+    console.error("[samjho-analyze]", message);
     const status = message.includes("not configured") ? 503 : 500;
     return NextResponse.json({ error: message }, { status });
   }
